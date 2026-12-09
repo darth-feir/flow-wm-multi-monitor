@@ -607,7 +607,9 @@ pub struct RestoreSeat {
     pub row: usize,
     /// The tile was the only row of its column.
     pub alone: bool,
-    /// The column's width in pixels.
+    /// The column's width in pixels. A column of its own is made at it
+    /// again only without `[columns]` presets; with presets it takes the
+    /// screen's current one (ADR-0039).
     pub width_px: i32,
 }
 

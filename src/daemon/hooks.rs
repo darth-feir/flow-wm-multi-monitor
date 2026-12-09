@@ -1410,7 +1410,8 @@ impl FlowWM {
     /// ([`home_monitor_for_hwnd`](Self::home_monitor_for_hwnd)) and animate
     /// it in: back into the column it was minimized or hidden from when its
     /// restore seat applies ([`plan_restore_seat`](super::restore_seat::plan_restore_seat)),
-    /// else appended at the far right. With `follow` (restore and re-show) the
+    /// else appended at the far right; a column of its own takes the
+    /// monitor's current width preset (ADR-0039). With `follow` (restore and re-show) the
     /// view scrolls to it like a focus move and, when Windows made it the
     /// foreground, it becomes the focus. A window that is already seated
     /// somewhere (the hotplug reconcile seats the windows it restores
@@ -1456,18 +1457,32 @@ impl FlowWM {
         } else {
             MinimizeRestoreStrategy::AppendRight
         };
+        // A column of its own takes the screen's current preset, like any
+        // new column (ADR-0039); the width it left at only without presets.
+        let preset_px = self.monitor_preset_px(idx);
+        let preset_label = self.monitor_preset_label(idx);
         let plan = match strategy {
             MinimizeRestoreStrategy::OriginalSlot => {
-                super::restore_seat::plan_restore_seat(seat, idx, ws_id.0, columns)
+                super::restore_seat::plan_restore_seat(seat, idx, ws_id.0, columns, preset_px)
             }
             _ => None,
         };
         let strip = self.monitors[idx].active_scrolling_mut();
         let mut applied = match (plan, strategy) {
-            (Some(p), _) => strip.restore_window_at(p.col, p.row, p.alone, wid, Some(p.width_px)),
+            (Some(p), _) => strip.restore_window_at(p.col, p.row, p.alone, wid, p.width_px),
             (None, MinimizeRestoreStrategy::RightOfFocused) => strip.insert_window(wid),
             (None, _) => strip.add_window(wid),
         };
+        if let (Some(_), Some(label), Some(left)) = (plan, &preset_label, seat)
+            && let Some((c, _)) = applied.virtual_layout.find_window(wid)
+            && applied.virtual_layout.columns[c].rows.len() == 1
+        {
+            log::debug!(
+                "restore: {hwnd:#x} back in a new column at the monitor {idx} preset {label} ({}px; it left at {}px)",
+                applied.virtual_layout.columns[c].width_px,
+                left.width_px
+            );
+        }
         if follow && let Some(view) = strip.ensure_focused_visible() {
             applied = view;
         }

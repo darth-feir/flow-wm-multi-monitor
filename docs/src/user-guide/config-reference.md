@@ -414,7 +414,7 @@ easing = "ease-out-expo"
 
 Accepted `strategy` values:
 
-- `"original_slot"` — Restore to the exact column/row it was minimized or hidden from. The column index is clamped to the strip's current column count (columns closed meanwhile move it towards the end); it rejoins a shared column at its row when that column still has room, else it gets a column of its own at its old width. A window minimized on a workspace that is no longer the visible one (or is gone) comes back in the visible workspace at that index; one whose monitor is gone is appended on its home monitor.
+- `"original_slot"` — Restore to the exact column/row it was minimized or hidden from. The column index is clamped to the strip's current column count (columns closed meanwhile move it towards the end); it rejoins a shared column at its row when that column still has room, else it gets a column of its own. That column takes the screen's current width preset (`[columns]`, what `flow dispatch width` last chose, or its slot of a pattern), like any new column, not the width it had when it left; only without a `[columns]` section does it keep its old width. Why: `docs/adr/0039-a-restored-tile-takes-the-screens-width.md`. A window minimized on a workspace that is no longer the visible one (or is gone) comes back in the visible workspace at that index; one whose monitor is gone is appended on its home monitor.
 - `"right_of_focused"` — Restore into a new slot immediately to the right of the currently focused window.
 - `"append_right"` — Append to the rightmost column.
 

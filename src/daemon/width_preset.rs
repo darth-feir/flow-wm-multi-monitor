@@ -1343,4 +1343,86 @@ default = "1/2"
         let (i, px) = resolve_for_screen(&columns, &wide, Some(&pattern), GAP, 700);
         assert_eq!((i, px), (1, vec![700, 1253]));
     }
+
+    /// Minimize `h` on monitor 1, run `between`, restore it (ADR-0027 seat).
+    fn minimize_then_restore(flow: &mut FlowWM, h: isize, between: impl FnOnce(&mut FlowWM)) {
+        flow.on_window_minimized(h);
+        between(flow);
+        flow.registry.restore_window(h);
+        flow.readd_tile(h, true);
+    }
+
+    fn column_of(flow: &FlowWM, mi: usize, h: isize) -> (usize, i32, usize) {
+        let vl = flow.monitors[mi].active_scrolling().virtual_layout();
+        let (col, _) = vl.find_window(WindowId(h)).expect("seated");
+        (col, vl.columns[col].width_px, vl.columns[col].rows.len())
+    }
+
+    #[test]
+    fn a_restored_column_takes_the_screens_current_preset() {
+        // ADR-0039: C leaves at 1/2 (936), the screen goes to 1/1, C comes
+        // back into its old column index at 1/1, like every other column.
+        let mut flow = fixture();
+        flow.config.borders.enabled = false;
+        minimize_then_restore(&mut flow, C, |f| f.apply_width_preset(1, 2));
+        assert_eq!(column_of(&flow, 1, C), (0, 1888, 1));
+        assert_eq!(widths(&flow, 1, 1), vec![1888, 1888]);
+        // And back: leaves at 1/1, the screen goes to 1/2, comes back 1/2.
+        minimize_then_restore(&mut flow, C, |f| f.apply_width_preset(1, 1));
+        assert_eq!(column_of(&flow, 1, C), (0, 936, 1));
+        assert_eq!(widths(&flow, 1, 1), vec![936, 936]);
+        // No preset change: the same seat and width as before.
+        minimize_then_restore(&mut flow, C, |_| {});
+        assert_eq!(column_of(&flow, 1, C), (0, 936, 1));
+    }
+
+    #[test]
+    fn a_restored_column_takes_its_slot_under_a_pattern() {
+        let mut flow = fixture();
+        flow.config.borders.enabled = false;
+        flow.config.columns = Some(presets(
+            "presets = [\"1/3\", \"2/3+1/3\", \"1/2\", \"1/1\"]
+default = \"1/2\"",
+        ));
+        flow.apply_width_preset(1, 2);
+        assert_eq!(widths(&flow, 1, 1), vec![936, 936]);
+        minimize_then_restore(&mut flow, C, |f| f.apply_width_preset(1, 1));
+        let pattern = flow.monitor_pattern_px(1, 1).expect("pattern");
+        let mut got: Vec<u32> = widths(&flow, 1, 1).iter().map(|&w| w as u32).collect();
+        let mut want = pattern.clone();
+        got.sort_unstable();
+        want.sort_unstable();
+        assert_eq!(got, want, "both columns hold a slot of {pattern:?}");
+        assert_eq!(column_of(&flow, 1, C).0, 0);
+    }
+
+    #[test]
+    fn without_presets_a_restored_column_keeps_the_width_it_left_at() {
+        let mut flow = fixture();
+        flow.config.borders.enabled = false;
+        flow.config.columns = None;
+        let _ = flow.monitors[1]
+            .active_scrolling_mut()
+            .apply_column_width_to_all(700);
+        minimize_then_restore(&mut flow, C, |f| {
+            let _ = f.monitors[1]
+                .active_scrolling_mut()
+                .set_base_column_width(1200);
+        });
+        assert_eq!(column_of(&flow, 1, C), (0, 700, 1));
+    }
+
+    #[test]
+    fn a_tile_rejoining_its_column_leaves_the_column_width_alone() {
+        let mut flow = fixture();
+        flow.config.borders.enabled = false;
+        // D stacked under C in column 0.
+        let strip = flow.monitors[1].active_scrolling_mut();
+        let _ = strip.remove_window(WindowId(D));
+        let _ = strip.restore_window_at(0, 1, false, WindowId(D), None);
+        assert_eq!(column_of(&flow, 1, D), (0, 936, 2));
+        minimize_then_restore(&mut flow, D, |f| f.apply_width_preset(1, 2));
+        assert_eq!(column_of(&flow, 1, D), (0, 1888, 2));
+        assert_eq!(widths(&flow, 1, 1), vec![1888]);
+    }
 }

@@ -648,3 +648,13 @@ renumbered at merge time, the way ADR-0007 (cursor) already was once.
   app's own flag; riders of a minimized anchor are kept while Windows hides
   them. Supersedes ADR-0024's "riders are never moved" and its whole-layer
   z-order. `docs/adr/0038-riders-follow-their-anchor.md`
+- **ADR-0039 — A restored tile takes the screen's width.** A tile minimized
+  (or hidden to the tray) while its screen was on one `[columns]` preset and
+  restored after `flow dispatch width` moved the screen to another came back
+  at the width it left at, among columns of the new width. Now a restored,
+  re-shown or unparked tile that gets a column of its own is made like any
+  new column, at the monitor's current preset (a pattern sizes it by its
+  slot); one that rejoins an existing column never changes that column's
+  width; the remembered width is used only without a `[columns]` section
+  (`restored_column_width`, pure). Amends ADR-0027.
+  `docs/adr/0039-a-restored-tile-takes-the-screens-width.md`

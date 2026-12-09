@@ -51,7 +51,10 @@ the user asked for, so that is what the user expects to see.
   minimized move it towards the end, never past it). It rejoins its old
   column at its row when it shared one and that column still has room
   (`ScrollingSpace::restore_window_at`, the fullscreen restore primitive),
-  else it becomes a column of its own at its old width. A seat on another
+  else it becomes a column of its own: at the screen's current `[columns]`
+  preset like any new column (stage 45,
+  [ADR-0039](0039-a-restored-tile-takes-the-screens-width.md); stage 33 used
+  the remembered width), at its old width only without presets. A seat on another
   workspace of the same monitor (switched away, or the workspace is gone)
   lands in the active workspace at the clamped index as a column of its own.
 - **The view follows.** In every restore case (seat, clamp, append) the

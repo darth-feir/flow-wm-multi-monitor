@@ -533,7 +533,10 @@ synced.
 Restored windows go back to the column they were minimized from (clamped to
 the column count; a seat on another workspace lands in the visible one, a seat
 on another monitor is appended), and the view follows them in strip and book
-layout alike (ADR-0027). A tile re-shown after a hide takes the same path
+layout alike (ADR-0027). One that comes back as a column of its own is made
+like any new column, at the screen's current `[columns]` preset (a pattern
+sizes it by its slot); the width it left at is used only without presets
+(`restored_column_width`, ADR-0039). A tile re-shown after a hide takes the same path
 (its seat is recorded on hide; see [Hidden / Shown](#hidden--shown-event_object_hide--event_object_show)),
 and `[minimize_restore] strategy` applies to both. A window recovered from
 maximized is still appended at the far right without a scroll. On a
